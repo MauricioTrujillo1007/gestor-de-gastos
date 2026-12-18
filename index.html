@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestor de gastos — v2</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 720px; margin: 0 auto; padding: 20px; background: #f6f6f4; color: #1c1c1c; }
+  h1 { font-size: 1.6rem; margin-bottom: 4px; }
+  p.sub { color: #666; margin-top: 0; }
+  .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  form { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+  form input, form select, .filtros input, .filtros select { padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 1rem; width: 100%; }
+  button { padding: 10px 16px; border: none; border-radius: 8px; background: #1a7f4b; color: #fff; font-size: 1rem; cursor: pointer; }
+  button.secundario { background: #eee; color: #333; }
+  .filtros { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; }
+  .totales { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .total { text-align: center; }
+  .total .etiqueta { font-size: .85rem; color: #666; }
+  .total .valor { font-size: 1.4rem; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 4px; border-bottom: 1px solid #eee; }
+  td.monto { text-align: right; font-weight: 600; }
+  .borrar { background: none; color: #c0392b; padding: 4px 8px; font-size: 1.1rem; }
+  .vacio { color: #888; text-align: center; padding: 16px 0; }
+  .nota { font-size: .85rem; color: #777; }
+  h2 { font-size: 1.1rem; margin: 0 0 12px; }
+  .fila-cat { display: grid; grid-template-columns: 110px 1fr 90px; gap: 10px; align-items: center; margin-bottom: 10px; font-size: .95rem; }
+  .fila-cat .monto-cat { text-align: right; font-weight: 700; }
+  .barra-fondo { background: #eee; border-radius: 999px; height: 10px; overflow: hidden; }
+  .barra { background: #1a7f4b; height: 100%; border-radius: 999px; }
+  .reto { background: #fff8e6; border: 1px solid #f0d9a0; }
+</style>
+</head>
+<body>
+
+<h1>💰 Gestor de gastos</h1>
+<p class="sub">Agrega tus gastos, fíltralos y ve tus totales. Todo se guarda en tu navegador (localStorage).</p>
+
+<!-- FORMULARIO: aquí capturas un gasto nuevo -->
+<section class="card">
+  <form id="form-gasto">
+    <input id="descripcion" type="text" placeholder="Descripción (ej. tacos, camión, gym)" required>
+    <input id="monto" type="number" min="0" step="0.01" placeholder="Monto $" required>
+    <select id="categoria">
+      <option>Comida</option>
+      <option>Transporte</option>
+      <option>Gym</option>
+      <option>Ocio</option>
+      <option>Otros</option>
+    </select>
+    <input id="fecha" type="date" required>
+    <button type="submit">Agregar gasto</button>
+  </form>
+</section>
+
+<!-- TOTALES: se recalculan solos con los filtros que pongas -->
+<section class="card totales">
+  <div class="total"><div class="etiqueta">Total filtrado</div><div class="valor" id="total-filtrado">$0</div></div>
+  <div class="total"><div class="etiqueta">Total general</div><div class="valor" id="total-general">$0</div></div>
+  <div class="total"><div class="etiqueta">Gastos</div><div class="valor" id="cantidad">0</div></div>
+</section>
+
+<!-- NUEVO EN V2: totales por categoría, con los filtros aplicados -->
+<section class="card">
+  <h2>Por categoría</h2>
+  <div id="por-categoria"></div>
+  <p class="nota" style="margin:8px 0 0">También cambia con los filtros: si filtras diciembre, aquí solo ves diciembre.</p>
+</section>
+
+<!-- FILTROS: combinan entre sí (texto + categoría + mes) -->
+<section class="card">
+  <div class="filtros">
+    <input id="filtro-texto" type="search" placeholder="Buscar por descripción...">
+    <select id="filtro-categoria">
+      <option value="">Todas las categorías</option>
+      <option>Comida</option>
+      <option>Transporte</option>
+      <option>Gym</option>
+      <option>Ocio</option>
+      <option>Otros</option>
+    </select>
+    <input id="filtro-mes" type="month">
+  </div>
+  <p style="margin:10px 0 0"><button class="secundario" id="limpiar-filtros" type="button">Limpiar filtros</button></p>
+</section>
+
+<!-- LISTA -->
+<section class="card">
+  <table>
+    <thead><tr><th>Gasto</th><th>Categoría</th><th>Fecha</th><th style="text-align:right">Monto</th><th></th></tr></thead>
+    <tbody id="lista"></tbody>
+  </table>
+  <p class="vacio" id="vacio" hidden>No hay gastos con esos filtros.</p>
+</section>
+
+<section class="card reto">
+  <h2>🎯 Reto de esta noche (15 min)</h2>
+  <p style="margin:0">En la consola (F12) escribe <code>totalesPorCategoria(gastos)</code> y ve qué regresa. Luego intenta: ¿cómo harías para quedarte solo con las categorías de más de $200? Pista: <code>Object.entries()</code> + <code>filter()</code>. Si te atoras, me dices y lo hacemos juntos.</p>
+</section>
+
+<p class="nota">Tip pa' practicar: abre la consola del navegador (F12) y escribe <code>gastos</code> para ver el arreglo completo. Los datos de ejemplo se borran con el botón 🗑 de cada fila.</p>
+
+<script>
+// ============================================================
+// IDEA CLAVE 1: los gastos viven en un arreglo de objetos.
+// IDEA CLAVE 2: filter() deja pasar solo los que cumplen.
+// IDEA CLAVE 3: reduce() suma los montos de ese arreglo.
+// NUEVO EN V2: reduce() también sirve para AGRUPAR:
+//   empieza con un objeto vacío {} y va sumando por categoría.
+//   Object.entries() convierte ese objeto en una lista de pares
+//   [categoría, total] para poder dibujarla.
+// ============================================================
+
+const CLAVE = 'gastosMauricio';
+
+const EJEMPLOS = [
+  { id: 1, descripcion: 'Tacos',        monto: 85,  categoria: 'Comida',     fecha: '2026-12-01' },
+  { id: 2, descripcion: 'Camión',       monto: 12,  categoria: 'Transporte', fecha: '2026-12-02' },
+  { id: 3, descripcion: 'Mensualidad gym', monto: 450, categoria: 'Gym',     fecha: '2026-12-01' },
+  { id: 4, descripcion: 'Cine',         monto: 180, categoria: 'Ocio',       fecha: '2026-11-28' },
+  { id: 5, descripcion: 'Súper',        monto: 620, categoria: 'Comida',     fecha: '2026-11-29' },
+  { id: 6, descripcion: 'Metro',        monto: 10,  categoria: 'Transporte', fecha: '2026-12-03' },
+];
+
+function cargarGastos() {
+  const guardado = localStorage.getItem(CLAVE);
+  if (guardado) return JSON.parse(guardado);
+  localStorage.setItem(CLAVE, JSON.stringify(EJEMPLOS));
+  return EJEMPLOS;
+}
+function guardarGastos() {
+  localStorage.setItem(CLAVE, JSON.stringify(gastos));
+}
+
+let gastos = cargarGastos();
+
+const form = document.getElementById('form-gasto');
+const lista = document.getElementById('lista');
+const vacio = document.getElementById('vacio');
+const filtroTexto = document.getElementById('filtro-texto');
+const filtroCategoria = document.getElementById('filtro-categoria');
+const filtroMes = document.getElementById('filtro-mes');
+
+document.getElementById('fecha').valueAsDate = new Date();
+
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  gastos.push({
+    id: Date.now(),
+    descripcion: document.getElementById('descripcion').value.trim(),
+    monto: Number(document.getElementById('monto').value),
+    categoria: document.getElementById('categoria').value,
+    fecha: document.getElementById('fecha').value,
+  });
+  guardarGastos();
+  form.reset();
+  document.getElementById('fecha').valueAsDate = new Date();
+  render();
+});
+
+lista.addEventListener('click', (e) => {
+  if (!e.target.classList.contains('borrar')) return;
+  const id = Number(e.target.dataset.id);
+  gastos = gastos.filter(g => g.id !== id);
+  guardarGastos();
+  render();
+});
+
+[filtroTexto, filtroCategoria, filtroMes].forEach(el =>
+  el.addEventListener('input', render));
+document.getElementById('limpiar-filtros').addEventListener('click', () => {
+  filtroTexto.value = '';
+  filtroCategoria.value = '';
+  filtroMes.value = '';
+  render();
+});
+
+function aplicarFiltros() {
+  const texto = filtroTexto.value.trim().toLowerCase();
+  const categoria = filtroCategoria.value;
+  const mes = filtroMes.value;
+  return gastos.filter(g => {
+    const pasaTexto = !texto || g.descripcion.toLowerCase().includes(texto);
+    const pasaCategoria = !categoria || g.categoria === categoria;
+    const pasaMes = !mes || g.fecha.startsWith(mes);
+    return pasaTexto && pasaCategoria && pasaMes;
+  });
+}
+
+function sumar(arr) {
+  return arr.reduce((total, g) => total + g.monto, 0);
+}
+
+// --- NUEVO: agrupar por categoría con reduce() ---
+// Regresa un objeto como { Comida: 705, Gym: 450, ... }
+function totalesPorCategoria(arr) {
+  return arr.reduce((totales, g) => {
+    // si la categoría no existe aún, empieza en 0
+    totales[g.categoria] = (totales[g.categoria] || 0) + g.monto;
+    return totales;
+  }, {});
+}
+
+function dinero(n) {
+  return '$' + n.toLocaleString('es-MX', { minimumFractionDigits: 2 });
+}
+
+function render() {
+  const filtrados = aplicarFiltros();
+
+  document.getElementById('total-filtrado').textContent = dinero(sumar(filtrados));
+  document.getElementById('total-general').textContent = dinero(sumar(gastos));
+  document.getElementById('cantidad').textContent = filtrados.length;
+
+  // Dibujar las barras por categoría, de mayor a menor
+  const porCat = totalesPorCategoria(filtrados);
+  const pares = Object.entries(porCat).sort((a, b) => b[1] - a[1]);
+  const max = pares.length ? pares[0][1] : 0;
+  document.getElementById('por-categoria').innerHTML = pares.map(([cat, total]) => `
+    <div class="fila-cat">
+      <span>${cat}</span>
+      <div class="barra-fondo"><div class="barra" style="width:${max ? (total / max * 100) : 0}%"></div></div>
+      <span class="monto-cat">${dinero(total)}</span>
+    </div>`).join('') || '<p class="vacio">No hay gastos con esos filtros.</p>';
+
+  lista.innerHTML = filtrados.map(g => `
+    <tr>
+      <td>${g.descripcion}</td>
+      <td>${g.categoria}</td>
+      <td>${g.fecha}</td>
+      <td class="monto">${dinero(g.monto)}</td>
+      <td><button class="borrar" data-id="${g.id}" title="Borrar">🗑</button></td>
+    </tr>`).join('');
+
+  vacio.hidden = filtrados.length > 0;
+}
+
+render();
+</script>
+</body>
+</html>
