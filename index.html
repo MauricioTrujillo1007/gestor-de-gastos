@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Gestor de gastos — v2</title>
+<title>Gestor de gastos</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; max-width: 720px; margin: 0 auto; padding: 20px; background: #f6f6f4; color: #1c1c1c; }
@@ -36,7 +36,7 @@
 <body>
 
 <h1>💰 Gestor de gastos</h1>
-<p class="sub">Agrega tus gastos, fíltralos y ve tus totales. Todo se guarda en tu navegador (localStorage).</p>
+<p class="sub">Agrega tus gastos, fíltralos por texto, categoría y mes, y ve tus totales por categoría. Todo se guarda en tu navegador.</p>
 
 <!-- FORMULARIO: aquí capturas un gasto nuevo -->
 <section class="card">
@@ -95,12 +95,8 @@
   <p class="vacio" id="vacio" hidden>No hay gastos con esos filtros.</p>
 </section>
 
-<section class="card reto">
-  <h2>🎯 Reto de esta noche (15 min)</h2>
-  <p style="margin:0">En la consola (F12) escribe <code>totalesPorCategoria(gastos)</code> y ve qué regresa. Luego intenta: ¿cómo harías para quedarte solo con las categorías de más de $200? Pista: <code>Object.entries()</code> + <code>filter()</code>. Si te atoras, me dices y lo hacemos juntos.</p>
-</section>
 
-<p class="nota">Tip pa' practicar: abre la consola del navegador (F12) y escribe <code>gastos</code> para ver el arreglo completo. Los datos de ejemplo se borran con el botón 🗑 de cada fila.</p>
+<p class="nota">Los datos de ejemplo se borran con el botón 🗑 de cada fila.</p>
 
 <script>
 // ============================================================
